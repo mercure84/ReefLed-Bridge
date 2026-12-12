@@ -1,9 +1,0 @@
-{
-  "additionalFiles": "",
-  "compiler.optimization_flags": "-Os",
-  "customBuildProperties": "",
-  "fqbn": "esp32:esp32:esp32:PartitionScheme=min_spiffs",
-  "hardwareFolders": "/Users/julienmarcesse/Library/Arduino15/packages/esp32/hardware/esp32/3.3.12,/Users/julienmarcesse/Library/Arduino15/packages/esp32/hardware/esp32/3.3.12",
-  "otherLibrariesFolders": "/Users/julienmarcesse/Documents/Arduino/libraries",
-  "sketchLocation": "/Users/julienmarcesse/Documents/ReefLedAlpheus/bridge/ReefLightBridge"
-}
