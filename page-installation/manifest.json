@@ -1,0 +1,28 @@
+{
+  "name": "Pont ReefLight",
+  "version": "7",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "firmware/v7/bootloader.bin",
+          "offset": 4096
+        },
+        {
+          "path": "firmware/v7/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "firmware/v7/boot_app0.bin",
+          "offset": 57344
+        },
+        {
+          "path": "firmware/v7/reeflight-pont.bin",
+          "offset": 65536
+        }
+      ]
+    }
+  ]
+}

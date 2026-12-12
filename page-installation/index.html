@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pont ReefLight · Installation</title>
+  <meta name="description" content="Installe le programme du pont Wi-Fi ReefLight sur un ESP32, directement depuis ton navigateur.">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #041821; --card: #0B2D3C; --line: #1B4A5A; --text: #E3F6F4; --muted: #8FB5BE;
+      --accent: #3BE0C9; --accent-ink: #00332D; --soft: #0E4F4A; --soft-ink: #B8F5EA; --warn: #FFC27A;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 680px; margin: 0 auto; padding: 28px 20px 60px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { color: var(--accent); font-size: 1.9em; line-height: 1.2; margin: 18px 0 6px; }
+    h2 { font-size: 1.2em; margin: 0 0 10px; display: flex; gap: 12px; align-items: center; }
+    .lead { color: var(--muted); margin: 0 0 26px; }
+    .step { background: var(--card); border-radius: 20px; padding: 20px 22px; margin: 16px 0; }
+    .num { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+           display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .95em; }
+    ul { padding-left: 1.2em; margin: 8px 0; }
+    li { margin: 4px 0; }
+    a { color: var(--accent); }
+    .muted { color: var(--muted); font-size: .92em; }
+    .warn { color: var(--warn); }
+    code { background: #072230; padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+    .btn { display: inline-block; margin: 10px 0 4px; padding: 13px 26px; border-radius: 999px; border: 0; cursor: pointer;
+           background: var(--accent); color: var(--accent-ink); font: 600 1.05em system-ui, sans-serif; }
+    .lang { background: var(--soft); color: var(--soft-ink); border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; font-size: .9em; }
+    .box { border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-top: 12px; }
+    table { border-collapse: collapse; width: 100%; }
+    td { padding: 6px 10px 6px 0; vertical-align: top; }
+    td:first-child { color: var(--muted); white-space: nowrap; }
+    details { margin-top: 10px; }
+    summary { cursor: pointer; color: var(--soft-ink); }
+    footer { margin-top: 36px; color: var(--muted); font-size: .85em; }
+    [data-en] { display: none; }
+    html[lang="en"] [data-fr] { display: none; }
+    html[lang="en"] [data-en] { display: revert; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>ReefLight</strong>
+    <button class="lang" id="lang" type="button">English</button>
+  </header>
+
+  <h1 data-fr>Installe le pont Wi-Fi ReefLight</h1>
+  <h1 data-en>Install the ReefLight Wi-Fi bridge</h1>
+  <p class="lead" data-fr>Le pont relie ta rampe LED à ton Wi-Fi, pour la piloter avec l'app ReefLight depuis un iPhone ou un iPad.
+    Il suffit d'un petit module ESP32 à quelques euros : installe son programme ici en deux minutes, sans rien installer sur ton ordinateur.</p>
+  <p class="lead" data-en>The bridge links your LED fixture to your home Wi-Fi, so the ReefLight app can control it from an iPhone or iPad.
+    All it takes is a cheap ESP32 board: install its program from this page in two minutes, with nothing to install on your computer.</p>
+
+  <section class="step">
+    <h2><span class="num">1</span><span data-fr>Ce qu'il te faut</span><span data-en>What you need</span></h2>
+    <ul data-fr>
+      <li>Un <strong>ESP32 « classique »</strong> : ESP32-WROOM-32, souvent vendu « ESP32 DevKit V1 » ou « ESP-32D ».
+        <br><span class="warn">Pas d'ESP32-S2, S3, C3 ou C6</span> : ils n'ont pas le Bluetooth classique qu'utilise la rampe.</li>
+      <li>Un câble USB <strong>qui transmet les données</strong> (certains câbles ne font que charger).</li>
+      <li>Un ordinateur (Windows, Mac ou Linux) avec <strong>Chrome</strong> ou <strong>Edge</strong>.
+        Safari, Firefox et les téléphones ne savent pas encore parler à l'USB.</li>
+    </ul>
+    <ul data-en>
+      <li>A <strong>"classic" ESP32</strong>: ESP32-WROOM-32, often sold as "ESP32 DevKit V1" or "ESP-32D".
+        <br><span class="warn">Not an ESP32-S2, S3, C3 or C6</span>: they lack the classic Bluetooth the fixture uses.</li>
+      <li>A USB cable <strong>that carries data</strong> (some cables only charge).</li>
+      <li>A computer (Windows, Mac or Linux) with <strong>Chrome</strong> or <strong>Edge</strong>.
+        Safari, Firefox and phones can't talk to USB yet.</li>
+    </ul>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">2</span><span data-fr>Installe le programme</span><span data-en>Install the program</span></h2>
+    <p data-fr>Branche l'ESP32 sur l'ordinateur, clique sur le bouton, choisis le port qui apparaît, puis « Installer ».</p>
+    <p data-en>Plug the ESP32 into the computer, click the button, pick the port that shows up, then "Install".</p>
+
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="btn"><span data-fr>Installer le pont (version 7)</span><span data-en>Install the bridge (version 7)</span></button>
+      <span slot="unsupported" class="warn">
+        <span data-fr>Ce navigateur ne sait pas installer le programme. Ouvre cette page avec Chrome ou Edge sur un ordinateur.</span>
+        <span data-en>This browser can't install the program. Open this page with Chrome or Edge on a computer.</span>
+      </span>
+      <span slot="not-allowed" class="warn">
+        <span data-fr>L'installation ne marche que sur une page sécurisée (https).</span>
+        <span data-en>Installing only works from a secure (https) page.</span>
+      </span>
+    </esp-web-install-button>
+
+    <details>
+      <summary><span data-fr>Aucun port n'apparaît ?</span><span data-en>No port shows up?</span></summary>
+      <ul data-fr>
+        <li>Essaie un autre câble : c'est la cause la plus fréquente.</li>
+        <li>Il manque peut-être le pilote de la puce USB de ta carte (son nom est écrit sur la petite puce près de la prise) :
+          <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">CP2102</a> ou
+          <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">CH340</a>
+          (<a href="https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html" target="_blank" rel="noopener">CH340 pour Mac</a>).</li>
+      </ul>
+      <ul data-en>
+        <li>Try another cable: it's the most common cause.</li>
+        <li>Your board's USB chip may need a driver (its name is printed on the small chip next to the socket):
+          <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">CP2102</a> or
+          <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">CH340</a>
+          (<a href="https://www.wch-ic.com/downloads/CH34XSER_MAC_ZIP.html" target="_blank" rel="noopener">CH340 for Mac</a>).</li>
+      </ul>
+    </details>
+    <details>
+      <summary><span data-fr>L'installation reste bloquée sur « Connexion » ?</span><span data-en>Stuck on "Connecting"?</span></summary>
+      <p data-fr>Maintiens le bouton <code>BOOT</code> de la carte enfoncé pendant que l'installation démarre, puis relâche-le.</p>
+      <p data-en>Hold the board's <code>BOOT</code> button down while the install starts, then release it.</p>
+    </details>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">3</span><span data-fr>Relie le pont à ta rampe</span><span data-en>Link the bridge to your fixture</span></h2>
+    <p data-fr>Débranche l'ESP32 de l'ordinateur et branche-le sur un chargeur USB, <strong>près de la rampe</strong>
+      (le Bluetooth porte à quelques mètres). Ensuite, au choix :</p>
+    <p data-en>Unplug the ESP32 from the computer and plug it into a USB charger, <strong>close to the fixture</strong>
+      (Bluetooth only reaches a few metres). Then either:</p>
+    <ul data-fr>
+      <li>dans l'app ReefLight : <strong>Ajouter un pont</strong>, et laisse-toi guider ;</li>
+      <li>ou connecte ton téléphone au Wi-Fi <code>ReefLight-Pont-XXXX</code> : la page de configuration s'ouvre
+        (sinon, va sur <code>http://192.168.4.1</code>). Choisis ton Wi-Fi, puis ta rampe.</li>
+    </ul>
+    <ul data-en>
+      <li>in the ReefLight app: <strong>Add a bridge</strong>, and follow the steps;</li>
+      <li>or join the <code>ReefLight-Pont-XXXX</code> Wi-Fi with your phone: the setup page opens
+        (otherwise go to <code>http://192.168.4.1</code>). Pick your Wi-Fi, then your fixture.</li>
+    </ul>
+    <p class="muted" data-fr>Le pont ne fonctionne qu'en Wi-Fi 2,4 GHz (la plupart des box le proposent).</p>
+    <p class="muted" data-en>The bridge only works on 2.4 GHz Wi-Fi (most routers offer it).</p>
+
+    <div class="box">
+      <strong data-fr>Ce que dit la LED bleue</strong><strong data-en>What the blue LED means</strong>
+      <table data-fr>
+        <tr><td>Fixe</td><td>tout va bien : rampe connectée</td></tr>
+        <tr><td>Clignote lentement</td><td>Wi-Fi OK, rampe pas encore connectée</td></tr>
+        <tr><td>Clignote vite</td><td>pas de Wi-Fi</td></tr>
+        <tr><td>Double éclat</td><td>attend sa configuration</td></tr>
+        <tr><td>Éclats brefs</td><td>rampe libérée pour un autre logiciel (10 min)</td></tr>
+      </table>
+      <table data-en>
+        <tr><td>Steady</td><td>all good: fixture connected</td></tr>
+        <tr><td>Slow blink</td><td>Wi-Fi OK, fixture not connected yet</td></tr>
+        <tr><td>Fast blink</td><td>no Wi-Fi</td></tr>
+        <tr><td>Double flash</td><td>waiting to be set up</td></tr>
+        <tr><td>Short flashes</td><td>fixture released for other software (10 min)</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2><span class="num">?</span><span data-fr>Déjà installé</span><span data-en>Already installed</span></h2>
+    <ul data-fr>
+      <li><strong>Mettre à jour</strong> : même bouton. Réponds « non » quand il propose d'effacer l'appareil :
+        ton Wi-Fi et ta rampe sont conservés.</li>
+      <li><strong>Changer de Wi-Fi</strong> : maintiens <code>BOOT</code> 5 secondes, la LED passe au double éclat.</li>
+      <li><strong>Tout remettre à zéro</strong> : page du pont (<code>http://reeflight.local</code>) → « Réinitialiser ».</li>
+    </ul>
+    <ul data-en>
+      <li><strong>Update</strong>: same button. Answer "no" when it offers to erase the device:
+        your Wi-Fi and fixture settings are kept.</li>
+      <li><strong>Change Wi-Fi</strong>: hold <code>BOOT</code> for 5 seconds, the LED switches to a double flash.</li>
+      <li><strong>Factory reset</strong>: bridge page (<code>http://reeflight.local</code>) → "Réinitialiser".</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p data-fr>ReefLight est un projet personnel, gratuit et non officiel, sans lien avec le fabricant de la rampe.
+      Contact : <a href="mailto:contact@mlux-dev.fr">contact@mlux-dev.fr</a></p>
+    <p data-en>ReefLight is a free, unofficial personal project, not affiliated with the fixture's manufacturer.
+      Contact: <a href="mailto:contact@mlux-dev.fr">contact@mlux-dev.fr</a></p>
+  </footer>
+</main>
+<script>
+  const root = document.documentElement, btn = document.getElementById('lang');
+  function setLang(l) { root.lang = l; btn.textContent = l === 'fr' ? 'English' : 'Français'; try { localStorage.lang = l; } catch (e) {} }
+  let saved; try { saved = localStorage.lang; } catch (e) {}
+  setLang(saved || ((navigator.language || 'fr').startsWith('fr') ? 'fr' : 'en'));
+  btn.onclick = () => setLang(root.lang === 'fr' ? 'en' : 'fr');
+</script>
+</body>
+</html>
