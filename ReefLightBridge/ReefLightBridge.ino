@@ -62,7 +62,7 @@ const unsigned long SETUP_IDLE_MS = 600000;   // réseau de configuration sans p
 const unsigned long WIFI_GIVE_UP_MS = 30000;  // sans Wi-Fi au bout de 30 s : réseau de configuration
 const unsigned long WIFI_RESTART_MS = 600000; // Wi-Fi perdu depuis 10 min (personne sur le réseau du pont) : redémarrage
 const uint32_t WATCHDOG_MS = 30000;      // programme bloqué plus de 30 s : redémarrage (connexion BT : ~10 s au plus)
-const char *FIRMWARE_VERSION = "7";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
+const char *FIRMWARE_VERSION = "8";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
 const int API_VERSION = 3;               // version des adresses /api/… lues par l'app (3 : /api/reset)
 // ===============================================================
 
@@ -120,6 +120,21 @@ void rememberEvent(const String &msg) {
   if (all.length() >= sizeof(rtcTrail)) all = all.substring(all.length() - sizeof(rtcTrail) + 1);
   strncpy(rtcTrail, all.c_str(), sizeof(rtcTrail) - 1);
   rtcTrail[sizeof(rtcTrail) - 1] = 0;
+}
+
+/** Les [count] derniers événements depuis le démarrage (portée, échecs de connexion…). */
+String recentEvents(int count) {
+  String all = rtcMagic == RTC_MAGIC ? String(rtcTrail) : String("");
+  all.trim();
+  int start = all.length();
+  for (int n = 0; n < count; n++) {
+    int nl = start > 0 ? all.lastIndexOf('\n', start - 1) : -1;
+    if (nl < 0) { start = 0; break; }
+    start = nl;
+  }
+  String out = all.substring(start);
+  out.trim();
+  return out.length() ? out : String("(rien)");
 }
 
 // ---------- Utilitaires ----------
@@ -333,6 +348,8 @@ const ConnectMethod METHODS[] = {
 };
 const int METHOD_COUNT = sizeof(METHODS) / sizeof(METHODS[0]);
 int methodIndex = 0;       // méthode à essayer ; on garde celle qui a marché
+int goodMethod = -1;       // dernière méthode qui a marché (-1 : aucune encore)
+int failedInCycle = 0;     // échecs d'affilée depuis le dernier succès ou la dernière pause
 uint8_t rampMac[6];
 
 bool parseMac(const String &text, uint8_t out[6]) {
@@ -358,12 +375,17 @@ void connectRamp() {
   if (ok) {
     rampConnected = true;
     rampConnections++;
+    goodMethod = methodIndex;
+    failedInCycle = 0;
     logEvent("Rampe connectée (" + String(m.label) + ", " + String(millis() - t0) + " ms)");
   } else {
     logEvent("Échec (" + String(m.label) + ", " + String(millis() - t0) + " ms)");
     methodIndex = (methodIndex + 1) % METHOD_COUNT;
-    // Méthode suivante tout de suite ; pause de 15 s après un tour complet.
-    nextRampAttempt = millis() + (methodIndex == 0 ? 15000 : 1000);
+    // Méthode suivante tout de suite ; pause de 15 s après un tour complet (4 échecs d'affilée).
+    failedInCycle++;
+    bool fullCycle = failedInCycle >= METHOD_COUNT;
+    if (fullCycle) failedInCycle = 0;
+    nextRampAttempt = millis() + (fullCycle ? 15000 : 1000);
   }
 }
 
@@ -371,6 +393,7 @@ void checkRamp() {
   if (rampConnected && !SerialBT.connected()) {
     rampConnected = false;
     nextRampAttempt = millis() + 3000;
+    failedInCycle = 0;
     logEvent("Liaison Bluetooth perdue");
   }
 }
@@ -392,7 +415,11 @@ void releaseRamp(unsigned long minutes) {
 
 void resumeRamp() {
   releasedUntil = 0;
+  // Reprise demandée (app ou bouton) : tout de suite, sans la pause de 15 s, en commençant
+  // par la méthode qui a marché la dernière fois.
   nextRampAttempt = 0;
+  failedInCycle = 0;
+  if (goodMethod >= 0) methodIndex = goodMethod;
   logEvent("Reprise de la liaison avec la rampe");
 }
 
@@ -504,7 +531,9 @@ void handleRoot() {
           "<tr><td>Mot de passe de mise à jour</td><td><code>" + otaPassword + "</code></td></tr>"
           "<tr><td>Avant le redémarrage</td><td><pre style='white-space:pre-wrap;margin:0'>" +
           (previousTrail.length() ? htmlEscape(previousTrail) : String("(rien : mise sous tension)")) + "</pre></td></tr>"
-          "<tr><td>Dernier événement</td><td>" + htmlEscape(lastEvent) + "</td></tr></table>"
+          "<tr><td>Dernier événement</td><td>" + htmlEscape(lastEvent) + "</td></tr>"
+          "<tr><td>Derniers événements</td><td><pre style='white-space:pre-wrap;margin:0'>" +
+          htmlEscape(recentEvents(10)) + "</pre></td></tr></table>"
           "<p><a class=b href='/test'>Tester la rampe</a>";
   html += isReleased() ? "<a class=b href='/resume'>Reprendre la rampe</a>"
                        : "<a class=b href='/release'>Libérer 10 min pour ETHER</a>";
@@ -750,6 +779,8 @@ void handleApiRamp() {
   saveConfig();
   if (pinChanged) SerialBT.setPin(rampPin.c_str(), rampPin.length());
   methodIndex = 0;
+  goodMethod = -1;
+  failedInCycle = 0;
   nextRampAttempt = 0;
   releasedUntil = 0;
   sendText(200, "ok\n");
