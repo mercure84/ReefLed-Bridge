@@ -47,6 +47,7 @@
 #include <esp_task_wdt.h>
 #include <ArduinoOTA.h>
 #include <Update.h>
+#include "public_key.h"  // clé publique de signature des mises à jour (build_opt.h : -DUPDATE_SIGN)
 
 #if !defined(CONFIG_BT_SPP_ENABLED)
 #error "Cette carte n'a pas de Bluetooth classique : il faut un ESP32 classique (WROOM-32), pas un S2/S3/C3/C6."
@@ -699,10 +700,12 @@ String oneLine(String s) {  // une valeur ne doit pas casser le format ligne / t
 }
 
 // État du pont : une ligne « clé=valeur » par information.
-// POST /api/update?md5=… (formulaire multipart, champ « firmware ») : nouveau programme envoyé
-// par l'app, qui l'a téléchargé depuis la page officielle. Écrit dans l'autre emplacement, vérifié
-// (MD5) avant d'être activé, puis redémarrage ; réglages gardés. Même confiance que la mise à jour
-// ArduinoOTA : le réseau de la maison.
+// POST /api/update?size=…&md5=… (formulaire multipart, champ « firmware ») : nouveau programme
+// envoyé par l'app, qui l'a téléchargé depuis la page officielle. Il doit être SIGNÉ avec la clé
+// privée du projet (ECDSA P-256, signature de 512 octets à la fin, tools/sign-release.sh) : le pont
+// le refuse sinon, quel que soit l'expéditeur. Écrit dans l'autre emplacement, vérifié avant d'être
+// activé, puis redémarrage ; réglages gardés.
+UpdaterECDSAVerifier updateVerifier(PUBLIC_KEY, PUBLIC_KEY_LEN, HASH_SHA256);
 bool updateOk = false;
 String updateError;
 
@@ -715,19 +718,27 @@ void handleUpdateUpload() {
     logEvent("Mise à jour reçue de l'app…");
     dropRamp();
     String md5 = web.arg("md5");
-    if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+    size_t size = (size_t)web.arg("size").toInt();
+    if (size == 0) {
+      updateError = "taille manquante";
+      return;
+    }
+    if (!Update.installSignature(&updateVerifier)) {
+      updateError = "vérification de signature indisponible";
+      return;
+    }
+    if (!Update.begin(size, U_FLASH)) {
       updateError = Update.errorString();
       return;
     }
     if (md5.length() == 32) Update.setMD5(md5.c_str());
-    else updateError = "MD5 manquant";
   } else if (up.status == UPLOAD_FILE_WRITE) {
     if (updateError.length() == 0 && Update.write(up.buf, up.currentSize) != up.currentSize)
       updateError = Update.errorString();
   } else if (up.status == UPLOAD_FILE_END) {
     if (updateError.length() == 0) {
-      if (Update.end(true)) updateOk = true;
-      else updateError = Update.errorString();
+      if (Update.end()) updateOk = true;
+      else updateError = Update.getError() == UPDATE_ERROR_SIGN ? String("signature invalide") : String(Update.errorString());
     } else {
       Update.abort();
     }

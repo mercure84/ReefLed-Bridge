@@ -1,6 +1,6 @@
 {
   "version": "8",
-  "app": "firmware/v8/reeflight-pont.bin",
-  "md5": "2f5afc49778c829fbaea5c3e8dff6c55",
-  "size": 1749168
+  "app": "firmware/v8/reeflight-pont-signed.bin",
+  "md5": "1af5f6f9f8c8b4ab8d2224645d2eb648",
+  "size": 1751648
 }
