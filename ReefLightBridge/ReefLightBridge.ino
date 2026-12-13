@@ -70,7 +70,7 @@ const unsigned long WIFI_RESTART_MS = 120000; // Wi-Fi perdu depuis 2 min (perso
 const uint32_t WATCHDOG_MS = 15000;      // programme bloqué plus de 15 s : redémarrage (connexion BT : ~10 s au plus)
 const uint32_t LOW_HEAP_BYTES = 8000;    // mémoire libre sous ce seuil…
 const unsigned long LOW_HEAP_MS = 20000; // …pendant 20 s : redémarrage (le Wi-Fi ne marche plus sans mémoire)
-const char *FIRMWARE_VERSION = "10";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
+const char *FIRMWARE_VERSION = "11";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
 const int API_VERSION = 4;               // version des adresses /api/… lues par l'app (4 : /api/update)
 // ===============================================================
 
@@ -422,10 +422,13 @@ void releaseRamp(unsigned long minutes) {
 }
 
 void resumeRamp() {
+  bool wasReleased = releasedUntil != 0;
   releasedUntil = 0;
-  // Reprise demandée (app ou bouton) : tout de suite, sans la pause de 15 s, en commençant
-  // par la méthode qui a marché la dernière fois.
+  // Reprise demandée (app ou bouton) : tout de suite, sans la pause de 15 s.
   nextRampAttempt = 0;
+  // On ne recommence par la méthode qui a marché que si la rampe était libérée : répétée pendant
+  // les essais (ancienne app, toutes les 8 s), la remise à zéro empêchait d'essayer les autres.
+  if (!wasReleased && failedInCycle > 0) return;
   failedInCycle = 0;
   if (goodMethod >= 0) methodIndex = goodMethod;
   logEvent("Reprise de la liaison avec la rampe");
