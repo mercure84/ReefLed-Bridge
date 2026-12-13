@@ -46,6 +46,7 @@
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <ArduinoOTA.h>
+#include <Update.h>
 
 #if !defined(CONFIG_BT_SPP_ENABLED)
 #error "Cette carte n'a pas de Bluetooth classique : il faut un ESP32 classique (WROOM-32), pas un S2/S3/C3/C6."
@@ -63,7 +64,7 @@ const unsigned long WIFI_GIVE_UP_MS = 30000;  // sans Wi-Fi au bout de 30 s : r�
 const unsigned long WIFI_RESTART_MS = 600000; // Wi-Fi perdu depuis 10 min (personne sur le réseau du pont) : redémarrage
 const uint32_t WATCHDOG_MS = 30000;      // programme bloqué plus de 30 s : redémarrage (connexion BT : ~10 s au plus)
 const char *FIRMWARE_VERSION = "8";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
-const int API_VERSION = 3;               // version des adresses /api/… lues par l'app (3 : /api/reset)
+const int API_VERSION = 4;               // version des adresses /api/… lues par l'app (4 : /api/update)
 // ===============================================================
 
 BluetoothSerial SerialBT;
@@ -698,6 +699,55 @@ String oneLine(String s) {  // une valeur ne doit pas casser le format ligne / t
 }
 
 // État du pont : une ligne « clé=valeur » par information.
+// POST /api/update?md5=… (formulaire multipart, champ « firmware ») : nouveau programme envoyé
+// par l'app, qui l'a téléchargé depuis la page officielle. Écrit dans l'autre emplacement, vérifié
+// (MD5) avant d'être activé, puis redémarrage ; réglages gardés. Même confiance que la mise à jour
+// ArduinoOTA : le réseau de la maison.
+bool updateOk = false;
+String updateError;
+
+void handleUpdateUpload() {
+  HTTPUpload &up = web.upload();
+  esp_task_wdt_reset();
+  if (up.status == UPLOAD_FILE_START) {
+    updateOk = false;
+    updateError = "";
+    logEvent("Mise à jour reçue de l'app…");
+    dropRamp();
+    String md5 = web.arg("md5");
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) {
+      updateError = Update.errorString();
+      return;
+    }
+    if (md5.length() == 32) Update.setMD5(md5.c_str());
+    else updateError = "MD5 manquant";
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (updateError.length() == 0 && Update.write(up.buf, up.currentSize) != up.currentSize)
+      updateError = Update.errorString();
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (updateError.length() == 0) {
+      if (Update.end(true)) updateOk = true;
+      else updateError = Update.errorString();
+    } else {
+      Update.abort();
+    }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    updateError = "envoi interrompu";
+  }
+}
+
+void handleUpdateDone() {
+  if (updateOk) {
+    sendText(200, "ok\n");
+    delay(300);
+    restartWith("Mise à jour installée depuis l'app");
+  } else {
+    logEvent("Mise à jour refusée : " + updateError);
+    sendText(400, "Mise à jour refusée : " + updateError + "\n");
+  }
+}
+
 void handleApiInfo() {
   String out;
   out += "api=" + String(API_VERSION) + "\n";
@@ -860,6 +910,7 @@ void setup() {
   web.on("/api/config", HTTP_POST, handleApiConfig);
   web.on("/api/ramp", HTTP_POST, handleApiRamp);
   web.on("/api/reset", HTTP_POST, handleApiReset);
+  web.on("/api/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
   web.on("/reset", HTTP_GET, handleResetPage);
   web.on("/reset", HTTP_POST, handleResetDo);
   web.on("/generate_204", captiveRedirect);        // Android
