@@ -66,9 +66,11 @@ const bool LED_ACTIVE_HIGH = true;
 const int BUTTON_PIN = 0;                // BOOT : court = libérer/reprendre la rampe, long (5 s) = configuration
 const unsigned long SETUP_IDLE_MS = 600000;   // réseau de configuration sans personne depuis 10 min (Wi-Fi OK) : fermé
 const unsigned long WIFI_GIVE_UP_MS = 30000;  // sans Wi-Fi au bout de 30 s : réseau de configuration
-const unsigned long WIFI_RESTART_MS = 600000; // Wi-Fi perdu depuis 10 min (personne sur le réseau du pont) : redémarrage
-const uint32_t WATCHDOG_MS = 30000;      // programme bloqué plus de 30 s : redémarrage (connexion BT : ~10 s au plus)
-const char *FIRMWARE_VERSION = "9";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
+const unsigned long WIFI_RESTART_MS = 120000; // Wi-Fi perdu depuis 2 min (personne sur le réseau du pont) : redémarrage
+const uint32_t WATCHDOG_MS = 15000;      // programme bloqué plus de 15 s : redémarrage (connexion BT : ~10 s au plus)
+const uint32_t LOW_HEAP_BYTES = 8000;    // mémoire libre sous ce seuil…
+const unsigned long LOW_HEAP_MS = 20000; // …pendant 20 s : redémarrage (le Wi-Fi ne marche plus sans mémoire)
+const char *FIRMWARE_VERSION = "10";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
 const int API_VERSION = 4;               // version des adresses /api/… lues par l'app (4 : /api/update)
 // ===============================================================
 
@@ -725,6 +727,7 @@ void handleUpdateUpload() {
     // manquait de tampons et l'envoi de 1,7 Mo se coupait en route (v8). On l'arrête pendant la
     // mise à jour ; le pont redémarre de toute façon à la fin (réussite ou échec).
     SerialBT.end();
+    delay(500);  // le Bluetooth rend sa mémoire en tâche de fond
     logEvent("Bluetooth arrêté pour la mise à jour");
     String md5 = web.arg("md5");
     size_t size = (size_t)web.arg("size").toInt();
@@ -737,7 +740,9 @@ void handleUpdateUpload() {
       return;
     }
     if (!Update.begin(size, U_FLASH)) {
-      updateError = Update.errorString();
+      // Sans code d'erreur (« No Error ») : la mémoire tampon n'a pas pu être obtenue.
+      updateError = Update.getError() ? String(Update.errorString())
+                                      : "mémoire insuffisante (" + String(ESP.getFreeHeap()) + " octets libres)";
       return;
     }
     if (md5.length() == 32) Update.setMD5(md5.c_str());
@@ -970,7 +975,18 @@ void setup() {
   });
 }
 
+unsigned long lowHeapSince = 0;
+
 void loop() {
+  esp_task_wdt_reset();
+  // Mémoire épuisée : le Wi-Fi n'a plus de tampons et le pont devient muet sans se figer (le
+  // 13/12/2026 après une mise à jour coupée). On repart de zéro plutôt que d'attendre.
+  if (ESP.getFreeHeap() < LOW_HEAP_BYTES) {
+    if (lowHeapSince == 0) lowHeapSince = millis();
+    else if (millis() - lowHeapSince > LOW_HEAP_MS) restartWith("Mémoire épuisée (" + String(ESP.getFreeHeap()) + " octets)");
+  } else {
+    lowHeapSince = 0;
+  }
   bool wifiUp = WiFi.status() == WL_CONNECTED;
   if (wifiUp && !wifiWasUp) {
     logEvent("Wi-Fi connecté : http://" + WiFi.localIP().toString() + " (http://" + String(HOSTNAME) + ".local)");
@@ -993,11 +1009,11 @@ void loop() {
   }
   wifiWasUp = wifiUp;
 
-  // Wi-Fi toujours absent au bout de 10 min, personne sur le réseau du pont : on repart de zéro
+  // Wi-Fi toujours absent au bout de 2 min, personne sur le réseau du pont : on repart de zéro
   // (le 24/10/2026, le pont avait disparu du réseau et seul un redémarrage l'avait remis en ligne).
   if (!wifiUp && wifiSsid.length() && wifiStartedAt != 0 && millis() - wifiStartedAt > WIFI_RESTART_MS &&
       WiFi.softAPgetStationNum() == 0)
-    restartWith("Wi-Fi perdu depuis 10 min");
+    restartWith("Wi-Fi perdu depuis 2 min");
 
   // Pas de Wi-Fi au bout de 30 s : on ouvre le réseau de configuration.
   if (!wifiUp && !setupMode && wifiStartedAt != 0 && millis() - wifiStartedAt > WIFI_GIVE_UP_MS) startSetupMode();
