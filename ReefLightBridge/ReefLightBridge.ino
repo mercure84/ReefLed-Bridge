@@ -46,6 +46,10 @@
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <ArduinoOTA.h>
+// Mise à jour ArduinoOTA (port 3232, mot de passe du pont) : pour les essais de développement
+// seulement. Désactivée dans les versions publiées : sinon, avec le mot de passe affiché sur la
+// page d'état, n'importe qui sur le réseau contournerait la signature des mises à jour.
+#define DEV_ARDUINO_OTA 0
 #include <Update.h>
 #include "public_key.h"  // clé publique de signature des mises à jour (build_opt.h : -DUPDATE_SIGN)
 
@@ -529,8 +533,8 @@ void handleRoot() {
           "<tr><td>Wi-Fi perdu</td><td>" + String(wifiLosses) + " fois depuis le démarrage</td></tr>"
           "<tr><td>Mémoire libre</td><td>" + String(ESP.getFreeHeap() / 1024) + " Ko (au plus bas : " +
           String(ESP.getMinFreeHeap() / 1024) + " Ko)</td></tr>"
-          "<tr><td>Programme</td><td>version " + String(FIRMWARE_VERSION) + "</td></tr>"
-          "<tr><td>Mot de passe de mise à jour</td><td><code>" + otaPassword + "</code></td></tr>"
+          "<tr><td>Programme</td><td>version " + String(FIRMWARE_VERSION) + "</td></tr>" +
+          (DEV_ARDUINO_OTA ? "<tr><td>Mot de passe de mise à jour</td><td><code>" + otaPassword + "</code></td></tr>" : String("")) +
           "<tr><td>Avant le redémarrage</td><td><pre style='white-space:pre-wrap;margin:0'>" +
           (previousTrail.length() ? htmlEscape(previousTrail) : String("(rien : mise sous tension)")) + "</pre></td></tr>"
           "<tr><td>Dernier événement</td><td>" + htmlEscape(lastEvent) + "</td></tr>"
@@ -967,10 +971,10 @@ void loop() {
     if (!mdnsStarted && MDNS.begin(HOSTNAME)) {
       MDNS.addService("http", "tcp", 80);
       MDNS.addService("reeflight", "tcp", BRIDGE_PORT);
-      MDNS.enableArduino(3232, true);  // port réseau « reeflight » dans l'Arduino IDE
+      if (DEV_ARDUINO_OTA) MDNS.enableArduino(3232, true);  // port réseau « reeflight » dans l'Arduino IDE
       mdnsStarted = true;
     }
-    if (!otaStarted) {
+    if (DEV_ARDUINO_OTA && !otaStarted) {
       ArduinoOTA.begin();
       otaStarted = true;
     }
