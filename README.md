@@ -3,7 +3,7 @@
 Page web qui installe le programme du pont Wi-Fi ReefLight sur un ESP32 classique (ESP32-WROOM-32),
 depuis Chrome ou Edge, sans Arduino. Elle utilise [ESP Web Tools](https://esphome.github.io/esp-web-tools/).
 
-**Page en ligne :** https://mercure84.github.io/ReefLed-Bridge/
+**Page en ligne :** https://reeflight.mlux-dev.fr/
 
 ## Contenu
 
