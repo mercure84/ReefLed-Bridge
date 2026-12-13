@@ -68,7 +68,7 @@ const unsigned long SETUP_IDLE_MS = 600000;   // réseau de configuration sans p
 const unsigned long WIFI_GIVE_UP_MS = 30000;  // sans Wi-Fi au bout de 30 s : réseau de configuration
 const unsigned long WIFI_RESTART_MS = 600000; // Wi-Fi perdu depuis 10 min (personne sur le réseau du pont) : redémarrage
 const uint32_t WATCHDOG_MS = 30000;      // programme bloqué plus de 30 s : redémarrage (connexion BT : ~10 s au plus)
-const char *FIRMWARE_VERSION = "8";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
+const char *FIRMWARE_VERSION = "9";      // affichée sur la page d'état : vérifie qu'une mise à jour est passée
 const int API_VERSION = 4;               // version des adresses /api/… lues par l'app (4 : /api/update)
 // ===============================================================
 
@@ -721,6 +721,11 @@ void handleUpdateUpload() {
     updateError = "";
     logEvent("Mise à jour reçue de l'app…");
     dropRamp();
+    // Le Bluetooth classique occupe l'essentiel de la mémoire : avec ~15 Ko libres, le Wi-Fi
+    // manquait de tampons et l'envoi de 1,7 Mo se coupait en route (v8). On l'arrête pendant la
+    // mise à jour ; le pont redémarre de toute façon à la fin (réussite ou échec).
+    SerialBT.end();
+    logEvent("Bluetooth arrêté pour la mise à jour");
     String md5 = web.arg("md5");
     size_t size = (size_t)web.arg("size").toInt();
     if (size == 0) {
@@ -748,7 +753,7 @@ void handleUpdateUpload() {
     }
   } else if (up.status == UPLOAD_FILE_ABORTED) {
     Update.abort();
-    updateError = "envoi interrompu";
+    restartWith("Mise à jour interrompue (envoi coupé)");  // rallume le Bluetooth
   }
 }
 
@@ -758,8 +763,9 @@ void handleUpdateDone() {
     delay(300);
     restartWith("Mise à jour installée depuis l'app");
   } else {
-    logEvent("Mise à jour refusée : " + updateError);
     sendText(400, "Mise à jour refusée : " + updateError + "\n");
+    delay(300);
+    restartWith("Mise à jour refusée : " + updateError);  // rallume le Bluetooth
   }
 }
 
